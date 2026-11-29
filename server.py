@@ -50,15 +50,15 @@ def join_game(data):
       room_entry = room_dict["rooms"].get(room_key)
       player_info = room_entry["player_info"]
       if player_id not in player_info:
-        print("ATTENTION: player seems to be rejoining a room, but they're not in the room's player list")
+        print(f"JOIN_GAME: player {player_id} seems to be rejoining a room, but they're not in the room's player list")
       emit_room_status_switch(room_dict, room_key) 
     elif player_id in room_dict["players"]:
       # PLAYER EXISTS, MOVED ROOMS W/O DICT UPDATING (hopefully uncommon branch)
-      print("ATTENTION: player with same session joined prev room w/o dict being updated!")
+      print(f"JOIN_GAME: player {player_id} with same session joined prev room {room_key} w/o dict being updated!")
       old_sid = player_entry["sid"] # remove old entry in rev index
       room_dict["players_sid"].pop(old_sid, None)
       prev_room = player_entry["room_code"]
-      print(f"---------: player prev in {prev_room} now joining {room_key}")
+      print(f"JOIN_GAME: player prev in {prev_room} now joining {room_key}")
 
       # if in old room, this player was the last one then handle appropriately
       re_emit = False
@@ -67,7 +67,7 @@ def join_game(data):
         if player_id in player_info:
           player_info.remove(player_id)
         else:
-          print("ATTENTION: i think a player existed but not in the room the dict says they were....")
+          print("JOIN_GAME: i think a player existed but not in the room the dict says they were.... doozy")
         if len(player_info) == 1:
           room_dict["rooms"][prev_room]["status"] = RoomState.GAME_FINISH
           re_emit = True
@@ -79,7 +79,7 @@ def join_game(data):
       # PLAYER DOES NOT EXIST
       add_player_to_room(socketio, room_dict, player_id, room_key, request)
   except Exception as e:
-    print(e)
+    print(f"JOIN_GAME: {e}")
     emit('room_missing', to=request.sid)
 
 @socketio.on('leave_room')
@@ -89,20 +89,20 @@ def leave_from_room(data):
   try:
     remove_player_from_room(room_dict, player_id, room_key)
   except Exception as e:
-    print(e)
+    print(f"LEAVE_FROM_ROOM: {e}")
 
 @socketio.on('disconnect')
 def disconnect_room():
-  # some integrity checks, hopefully these won't be needed...
   player_id = room_dict["players_sid"].get(request.sid)
   if player_id == None or player_id not in room_dict["players"]:
-    print("ATTENTION: got disconnection message, but the player doesn't even exist in the first place")
+    print("DISONNECT_ROOM: got disconnection message, but the player doesn't even exist in the first place")
     return
   
   # set player status to disconnect --> set timer
   player_entry = room_dict["players"].get(player_id)
   player_entry["status"] = PlayerState.DISCONNECT
   room_entry = room_dict["rooms"][player_entry["room_code"]]
+  print(f"DISCONNECT_ROOM: disconnecting player {player_entry}")
   unready_with_lock(player_entry, room_entry)
   handle_disconnect_timer(socketio, room_dict, player_id, player_entry["room_code"], request.sid)
 
@@ -113,12 +113,12 @@ def player_ready(data):
   player_entry = room_dict["players"][player_id]
   room_entry = room_dict["rooms"][room_key]
 
-  print(f"READY: GOT A PLAYER READY FROM PLAYER ID {player_id}")
+  print(f"PLAYER_READY: GOT A PLAYER READY FROM PLAYER ID {player_id}")
 
   emit_song = False
   with room_entry["lock"]:
     if room_entry["status"] != RoomState.LOBBY_2P and room_entry["status"] != RoomState.LOBBY_1P:
-      print(f"-----: GOT A PLAYER READY BUT ROOM IS IN WRONG STATE")
+      print(f"PLAYER_READY: GOT A PLAYER {player_id} READY BUT ROOM {room_key} IS IN WRONG STATE {room_entry["status"]}")
       return
 
     if not player_entry["ready"]:
@@ -128,7 +128,7 @@ def player_ready(data):
         print("ATTENTION: READY COUNT > 3")
 
 
-    print(f"-----: READY COUNT IS NOW {room_entry["ready_count"]}")
+    print(f"PLAYER_READY: READY COUNT IS NOW {room_entry["ready_count"]} AFTER PLAYER {player_id} readied")
 
     if room_entry["ready_count"] == 2:
       emit_song = True
@@ -147,6 +147,7 @@ def sync_ready(data):
   start_playing = False
   with room_entry["lock"]:
     if room_entry["status"] != RoomState.STARTED_SYNC:
+      print(f"SYNC_READY: GOT A PLAYER {player_id} SYNC BUT ROOM {room_key} IS IN WRONG STATE {room_entry["status"]}")
       return
     
     if not player_entry["sync_ready"]:
@@ -159,6 +160,8 @@ def sync_ready(data):
       half_duration = room_entry["metadata"]["durations"][next_song] / 2
       start_time = random.randint(0, round(half_duration))
       start_playing = True
+
+  print(f"SYNC_READY: SYNC COUNT IS NOW {room_entry["sync_count"]} AFTER PLAYER {player_id} got sync")
   if start_playing:
     emit('start_playing', { "song": next_song, "start_time": start_time }, to=room_key)
 
@@ -181,7 +184,7 @@ def player_response(data):
 
   with room_entry["lock"]:
     if room_entry["status"] != RoomState.STARTED_SONG and (data.get('response_time') >= 0 or (room_entry["status"] != RoomState.STARTED_SYNC)):
-      print(f"DROPPED PLAYER NON-TAPOUT RESPONSE: ROOM IS {room_key}, SONG IS {room_entry["current song"]}, STATE IS {room_entry["status"]}, PLAYER IS {player_id}, RESP TIME IS {data.get('response_time')}")
+      print(f"PLAYER_RESPONSE: DROPPED PLAYER NON-TAPOUT RESPONSE: ROOM IS {room_key}, SONG IS {room_entry["current song"]}, STATE IS {room_entry["status"]}, PLAYER IS {player_id}, RESP TIME IS {data.get('response_time')}")
       return
 
     response_time = data.get('response_time')
@@ -194,7 +197,7 @@ def player_response(data):
     player_entry["response_time"] = response_time
 
     if response_time < 0: # tapped out
-      print(f"TAPOUT: GOT A TAPOUT FOR SONG {room_entry["current_song"]} IN ROOM {room_key} FROM PLAYER {player_id}")
+      print(f"PLAYER_RESPONSE - TAPOUT: GOT A TAPOUT FOR SONG {room_entry["current_song"]} IN ROOM {room_key} FROM PLAYER {player_id}")
       if other_response_time == -2: # other player tapped out
         callback = Callback.PASS
       elif other_response_time == -1: # still waiting on other player
@@ -206,15 +209,15 @@ def player_response(data):
         callback = Callback.ERROR
         error_string = "ATTENTION: tracked player response time is negative number besides -1, -2"
     else: # got the card
-      print(f"SUCCESS: GOT A CORRECT RESPONSE FOR SONG {room_entry["current_song"]} IN ROOM {room_key}, TIME IS {response_time}")
+      print(f"PLAYER_RESPONSE - SUCCESS: GOT A CORRECT RESPONSE FOR SONG {room_entry["current_song"]} IN ROOM {room_key}, TIME IS {response_time}")
       if other_response_time == -2: # other player tapped out
         callback = Callback.WINNER
         winner_id = player_id
       elif other_response_time == -1: # still waiting on other player
         callback = Callback.BUFFER
       elif other_response_time >= 0: # other player got the song
-        print(f"SUCCESS: GOT A CORRECT RESPONSE FOR SONG {room_entry["current_song"]} IN ROOM {room_key}, TIME IS {response_time} FROM {player_id}")
-        print(f"-------: OTHER PLAYER GOT TIME {other_response_time} WITH PLAYER ID {other_player_id}")
+        print(f"PLAYER_RESPONSE - SUCCESS: GOT A CORRECT RESPONSE FOR SONG {room_entry["current_song"]} IN ROOM {room_key}, TIME IS {response_time} FROM {player_id}")
+        print(f"PLAYER_RESPONSE - SUCCESS OTHER PLAYER GOT TIME {other_response_time} WITH PLAYER ID {other_player_id}")
         if other_response_time > response_time:
           callback = Callback.WINNER
           winner_id = player_id
@@ -226,22 +229,22 @@ def player_response(data):
           winner_id = random.choice([player_id, other_player_id])
         else:
           callback = Callback.ERROR
-          error_string = "ATTENTION: how did we even reach this branch man. response time might be none or something idk"
-        print(f"-------: DECIDED WINNER IS {winner_id}")
+          error_string = "PLAYER_RESPONSE - ERROR: how did we even reach this branch man. response time might be none or something idk"
+        print(f"PLAYER_RESPONSE - DONE: DECIDED WINNER IS {winner_id}")
       else:
         callback = Callback.ERROR
-        error_string = "ATTENTION: tracked player response time is negative number besides -1, -2"
+        error_string = "PLAYER_RESPONSE - ERROR: tracked player response time is negative number besides -1, -2"
 
   match callback:
     case Callback.WAITING:
-      print("Attention: Waiting callback somehow made it through instead of returning")
+      print("PLAYER_RESPONSE - WAITING???: Waiting callback somehow made it through instead of returning")
       return
     case Callback.PASS:
       pass_song(room_dict, player_id, room_key)
       return
     case Callback.WINNER:
       with room_entry["lock"]:
-        print("checking if need to send card over:", room_entry["current_song"])
+        print("PLAYER_RESPONSE - WINNER DECIDED: checking if need to send card over:", room_entry["current_song"])
         if room_entry["current_song"] not in room_dict["players"][winner_id]["cards"]:
           room_dict["players"][winner_id]["cards_to_pass"] = 1
         if winner_id == player_id:
@@ -269,15 +272,15 @@ def player_unready(data):
   player_entry = room_dict["players"][player_id]
   room_entry = room_dict["rooms"][room_key]
 
-  print(f"UNREADY: GOT A PLAYER UNREADY FROM PLAYER ID {player_id}")
+  print(f"PLAYER_UNREADY: GOT A PLAYER UNREADY FROM PLAYER ID {player_id}")
 
   with room_entry["lock"]:
     if player_entry["ready"]:
       player_entry["ready"] = False
       room_entry["ready_count"] -= 1
-      print(f"-------: READY COUNT IS NOW {room_entry["ready_count"]}")
+      print(f"PLAYER_UNREADY: READY COUNT IS NOW {room_entry["ready_count"]}")
       if (room_entry["ready_count"] < 0):
-        print("ATTENTION: READY COUNT IN THE NEGATIVES")
+        print("PLAYER_UNREADY: ISSUE: READY COUNT IN THE NEGATIVES WHAT DA HELL")
   return
 
 @socketio.on('fault_msg')
@@ -294,6 +297,7 @@ def handle_faults(data):
       player_entry["fault_count"] += fault_status
 
     if player_entry == None or room_entry == None:
+      print(f"HANDLE_FAULTS: got a fault message but either the player {player_entry} or room {room_entry} doesn't exist")
       # hopefully only activates in special cases (game is over, some weird disconnection)
       return
 
@@ -321,7 +325,7 @@ def handle_faults(data):
           player_entry["cards_left"] += 2
           other_player_entry["cards_left"] -= 2
         else:
-          print("ATTENTION: bad fault status 1", fault_status, other_fault_status)
+          print("HANDLE_FAULTS: bad fault status 1", fault_status, other_fault_status)
       elif other_fault_status == 1:
         fault_args[other_player_id] = 1
         if fault_status == -1:
@@ -336,7 +340,7 @@ def handle_faults(data):
           other_player_entry["cards_to_pass"] += 1
           other_player_entry["cards_left"] -= 1
         else:
-          print("ATTENTION: bad fault status 2:", fault_status, other_fault_status)
+          print("HANDLE_FAULTS: bad fault status 2:", fault_status, other_fault_status)
       elif other_fault_status == 2:
         fault_args[other_player_id] = 2
         if fault_status == -1:
@@ -351,9 +355,9 @@ def handle_faults(data):
         elif fault_status == 2:
           fault_args[player_id] = 2
         else:
-          print("ATTENTION: bad fault status 3:", fault_status, other_fault_status)
+          print("HANDLE_FAULTS: bad fault status 3:", fault_status, other_fault_status)
       else:
-        print("ATTENTION: bad fault status 4:", fault_status, other_fault_status)
+        print("HANDLE_FAULTS: bad fault status 4:", fault_status, other_fault_status)
   
     if player_entry["cards_left"] <= 0:
       winner_id = player_id
@@ -364,7 +368,7 @@ def handle_faults(data):
       player_entry["cards_to_pass"] -= 1
       other_player_entry["cards_to_pass"] -= 1
 
-  print(f"pass status: one player is {player_entry["cards_to_pass"]} and other player is {other_player_entry["cards_to_pass"]}")
+  print(f"HANDLE_FAULTS PASS: one player is {player_entry["cards_to_pass"]} and other player is {other_player_entry["cards_to_pass"]}")
   if winner_id == "":
     if player_entry["cards_to_pass"] > 0 or other_player_entry["cards_to_pass"] > 0:
       room_entry["status"] = RoomState.PASS_CARDS
@@ -385,7 +389,7 @@ def handle_passes(data):
   room_entry = room_dict["rooms"].get(room_key)
 
   if (room_entry["status"] != RoomState.PASS_CARDS):
-    print("ATTENTION: Got 'pass done' message but not waiting for cards to be passed!")
+    print(f"HANDLE_PASSES: Got 'pass done' message but not waiting for cards to be passed, room state is {room_entry["status"]}")
   with room_entry["lock"]:
     for id in room_entry["player_info"]:
       room_dict["players"][id]["cards_to_pass"] = 0
@@ -394,7 +398,7 @@ def handle_passes(data):
           try:
             room_dict["players"][id]["cards"].remove(card)
           except:
-            print(f"ATTENTION: Player passed card they do not have: {card}")
+            print(f"HANDLE_PASSES: Player passed card they do not have: {card}")
         else:
           room_dict["players"][id]["cards"].append(card)
     room_entry["status"] = RoomState.LOBBY_2P
