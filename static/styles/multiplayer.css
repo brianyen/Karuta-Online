@@ -108,6 +108,19 @@ body {
     background-color: white;
     min-width: 250px;
 }
+#options-dropdown-size-wrapper {
+    max-height: 500px;
+    overflow-y: scroll;
+}
+#options-dropdown-size-wrapper > div {
+    padding: 2px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+    cursor: pointer;
+}
+#options-dropdown-size-wrapper > div:hover {
+    background-color: #ececec;
+}
 #playlist-select-div {
     position: relative;
     z-index: 2;
@@ -253,15 +266,6 @@ body {
     left: 23px;
     position: absolute;
     pointer-events: none;
-}
-.options-dropdown > div {
-    padding: 2px;
-    padding-top: 3px;
-    padding-bottom: 3px;
-    cursor: pointer;
-}
-.options-dropdown > div:hover {
-    background-color: #ececec;
 }
 .own-message {
     color: #0c0c7b
