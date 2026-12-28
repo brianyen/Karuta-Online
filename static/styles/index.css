@@ -75,6 +75,19 @@ select:hover {
     background-color: white;
     min-width: 250px;
 }
+#options-dropdown-size-wrapper {
+    max-height: 500px;
+    overflow-y: scroll;
+}
+#options-dropdown-size-wrapper > div {
+    padding: 2px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+    cursor: pointer;
+}
+#options-dropdown-size-wrapper > div:hover {
+    background-color: #ececec;
+}
 #playlist-select-div {
     position: relative;
 }
@@ -152,15 +165,6 @@ select:hover {
     left: 23px;
     position: absolute;
     pointer-events: none;
-}
-.options-dropdown > div {
-    padding: 2px;
-    padding-top: 3px;
-    padding-bottom: 3px;
-    cursor: pointer;
-}
-.options-dropdown > div:hover {
-    background-color: #ececec;
 }
 .popup-text {
     font-size: 18px;

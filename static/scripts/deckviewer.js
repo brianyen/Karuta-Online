@@ -2,6 +2,7 @@ let tableEl = document.getElementById("deck-table");
 let playlistSelectDivEl = document.getElementById("playlist-select-div");
 let toggleDropdownEl = document.querySelector(".toggle-dropdown");
 let optionsDropdownEl = document.querySelector(".options-dropdown");
+let optionsDropdownWrapperEl = document.getElementById("options-dropdown-size-wrapper");
 let deckFilterEl = document.getElementById("deck-filter");
 let toggleTextEl = document.getElementById("toggle-text");
 let deckName = null;
@@ -97,7 +98,7 @@ function loadPlaylistsList() {
                     option.click();
                 }
             })
-            optionsDropdownEl.appendChild(option);
+            optionsDropdownWrapperEl.appendChild(option);
         });
     })
     .catch((error) => console.error("Error:", error));

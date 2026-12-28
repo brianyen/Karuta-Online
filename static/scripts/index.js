@@ -7,6 +7,7 @@ let playlistSelectDivEl = document.getElementById("playlist-select-div");
 let toggleDropdownEl = document.querySelector(".toggle-dropdown");
 let toggleTextEl = document.getElementById("toggle-text");
 let optionsDropdownEl = document.querySelector(".options-dropdown");
+let optionsDropdownWrapperEl = document.getElementById("options-dropdown-size-wrapper");
 
 let deckName = null;
 
@@ -174,7 +175,7 @@ function loadPlaylistsList() {
                 option.click();
             }
         })
-        optionsDropdownEl.appendChild(option);
+        optionsDropdownWrapperEl.appendChild(option);
     });
     })
     .catch((error) => console.error("Error:", error));
