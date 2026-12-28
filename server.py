@@ -11,7 +11,16 @@ app = Flask(__name__)
 load_dotenv()
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'fallback_development_key')
 
-socketio = SocketIO(app, async_mode='gevent')
+socketio = SocketIO(
+  app, 
+  async_mode='gevent',
+  cors_allowed_origins=[
+        "https://karuta-online.onrender.com/",
+        "https://karuta-online.onrender.com",
+        "http://localhost:5000",  
+        "http://127.0.0.1:5000"
+    ]
+)
 
 room_dict = {
   "rooms": {},
