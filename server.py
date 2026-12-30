@@ -235,7 +235,10 @@ def player_response(data):
           winner_id = other_player_id
         elif other_response_time == response_time:
           callback = Callback.WINNER
-          winner_id = random.choice([player_id, other_player_id])
+          if data.get("own_side"):
+            winner_id = player_id
+          else:
+            winner_id = other_player_id
         else:
           callback = Callback.ERROR
           error_string = "PLAYER_RESPONSE - ERROR: how did we even reach this branch man. response time might be none or something idk"

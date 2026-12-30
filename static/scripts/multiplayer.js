@@ -520,6 +520,7 @@ function handleSongChoice(event) {
     chosenTitle = target.id;
 
     if (currentSong === chosenTitle) {
+        let ownSide = gameSpaceSelfEl.contains(target);
         correct = true;
         target.removeEventListener("mousedown", handleSongChoice);
         target.innerHTML = "";
@@ -537,10 +538,10 @@ function handleSongChoice(event) {
             let latency = audioContext.outputLatency || audioContext.baseLatency || 0;
             timeForCard = (audioContext.currentTime - latency) + (event.timeStamp - performance.now()) / 1000;
         }
-        timeForCard = Math.round((timeForCard - songStart) * 1000) / 1000; 
+        timeForCard = Math.round((timeForCard - songStart) * 1000) / 1000;
 
         countdownEl.innerHTML = "Waiting for round results..."
-        socket.emit('player_response', { player_id: playerID, room: room_key, response_time: timeForCard });
+        socket.emit('player_response', { player_id: playerID, room: room_key, response_time: timeForCard, own_side: ownSide });
         updateLogs(`TIME: You took ${timeForCard} seconds to click on ${mapping[currentSong] || currentSong}`)
         canTapOut = false;
         tapoutEl.style.backgroundColor = "#d0d0d0";
